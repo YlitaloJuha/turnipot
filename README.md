@@ -7,7 +7,11 @@
 
 <p align="center">
   <b>Claude Code, right in your MacBook's notch.</b><br>
-  Turnipot shows every Claude Code session in the notch: what it's doing, how full its context is and how much of your usage is left. Allow tool calls, answer Claude's questions and approve its plans from there, without hunting for the right terminal. When a turn finishes, a little turnip springs out of its pot to tell you.
+  Turnipot is a free, open-source Claude Code usage monitor for Mac. See which sessions need you, check your five-hour and weekly limits, and approve tool calls from the notch. When a turn finishes, a little turnip springs out of its pot to tell you.
+</p>
+
+<p align="center">
+  <a href="https://github.com/YlitaloJuha/turnipot/releases/latest"><b>Download Turnipot for macOS</b></a> · <a href="#install">Setup guide</a> · <a href="#privacy">Privacy</a>
 </p>
 
 <p align="center">
@@ -39,7 +43,7 @@ Turnipot puts all of that where your eyes already are: the notch. Hover for the 
 
 ## Features
 
-### Every session, one glance
+### Track Claude Code sessions and usage limits
 
 The pill around the notch shows how many sessions are busy, your usage as rings (5-hour session outside, the week inside; hover them for the numbers), and a badge when something finished while you weren't looking. Hover to open the panel: each session with its status and **current context size** (compaction-aware: it drops right after `/compact`), plus your **account usage** for the 5-hour window and the week. When a window you had used at least half of resets, the notch drops down to tell you and the turnip gets watered (if you were away, it's a row in the **While you were away** summary).
 
