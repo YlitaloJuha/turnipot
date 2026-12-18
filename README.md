@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Claude Code, right in your MacBook's notch.</b><br>
-  Turnipot is a free, open-source Claude Code usage monitor for Mac. See which sessions need you, check your five-hour and weekly limits, and approve tool calls from the notch. When a turn finishes, a little turnip springs out of its pot to tell you.
+  Turnipot is a free, open-source Claude Code usage monitor for Mac. Track multiple sessions, get notified when a turn finishes and check your five-hour and weekly limits. Add the optional hook to approve tool calls from the notch.
 </p>
 
 <p align="center">
@@ -27,25 +27,40 @@
 
 ---
 
-## Why Turnipot
+## Monitor multiple Claude Code sessions on Mac
 
-Running a few Claude Code sessions at once means a lot of window switching:
+One session is running tests. Another has finished a draft and asked you a question. Hover over the notch to see which one needs you, then click **≡** on its row to read the reply.
 
-- **Which one is waiting on you?** A permission prompt sits in a terminal behind three other windows, and the session just stops until you find it.
-- **Is it done yet?** You keep checking back on a long task, or you miss that it finished ten minutes ago.
-- **How much is left?** Context fills up and the 5-hour limit runs out, and you only see it when it's too late.
+**Where is Turnipot on a Mac without a notch?** Look for a small pill at the top center of the screen. Turnipot has no Dock or menu bar icon.
 
-Turnipot puts all of that where your eyes already are: the notch. Hover for the whole picture, answer from there, and get back to what you were doing.
+| What you want to do | What you need |
+|---|---|
+| [See finished turns and waiting sessions](#claude-code-notifications-on-mac) | Open Turnipot while Claude Code is running. |
+| [Check usage and reset alerts](#track-claude-code-usage-limits) | Turnipot reads the output of your local Claude Code `/usage` command. |
+| [Approve a tool call](#approve-claude-code-tool-calls-from-the-notch) | Choose **⚙ → Install Claude Code hook…** in Turnipot. |
+| [Jump to a terminal or send a quick reply](#works-with-your-terminal-editor-and-claude-desktop) | Terminal and iTerm2 work directly. VS Code, VSCodium and Cursor use the editor extension. |
 
 <p align="center">
   <img src="docs/media/hero.gif" width="820" alt="Turnipot springs out of the MacBook notch, a pixel turnip rises out of its pot, and hovering expands it into a panel of Claude Code sessions and usage">
 </p>
 
-## Features
+## Claude Code notifications on Mac
 
-### Track Claude Code sessions and usage limits
+When a turn finishes, the turnip springs out of its pot. The notch shows Claude's last sentence and a reply field. If several turns finish together, their cards stack. Choose **Read** for the whole reply or **Mark all read** to clear the badges.
 
-The pill around the notch shows how many sessions are busy, your usage as rings (5-hour session outside, the week inside; hover them for the numbers), and a badge when something finished while you weren't looking. Hover to open the panel: each session with its status and **current context size** (compaction-aware: it drops right after `/compact`), plus your **account usage** for the 5-hour window and the week. When a window you had used at least half of resets, the notch drops down to tell you and the turnip gets watered (if you were away, it's a row in the **While you were away** summary).
+<p align="center"><img src="docs/media/finished.gif" width="820" alt="A finished turn with the last reply, a quick reply field and the Read and Mark all read buttons"></p>
+
+After you unlock your Mac, wake it or return from a break, **While you were away** puts requests and unanswered questions first. In the example below, **Docs cleanup** needs an answer. **Hero section copy** and **Refactor payment API** have finished. Click **open ↗** to return to a session.
+
+<p align="center"><img src="docs/media/away.png" width="820" alt="Docs cleanup asked a question while Hero section copy and Refactor payment API finished"></p>
+
+## Track Claude Code usage limits
+
+The outer ring shows how much of your five-hour allowance you've used. The inner rings show weekly usage. Hover for the numbers. Turnipot checks `/usage` every two minutes and can warn you at 85%, 95% and 100%.
+
+**When does Turnipot send a reset alert?** When it detects a reset after you've used at least half of that allowance. For example, a drop from 86% to 1% with a new reset time triggers the watering animation. A reset after 24% stays quiet. If you're away, the alert appears in your summary.
+
+**How much context is each session using?** In the panel below, **80k** next to **Hero section copy** is that conversation's context size in tokens. It drops after `/compact`. **Session (5h)** at 2% and **Week · all** at 42% show usage across your account.
 
 <p align="center"><img src="docs/media/pills.png" width="820" alt="The pill when idle, working with its usage rings, and with two finished sessions"></p>
 <p align="center"><img src="docs/media/expanded.png" width="820" alt="The expanded panel with four sessions, their context sizes, subagents and usage bars"></p>
@@ -53,9 +68,13 @@ The pill around the notch shows how many sessions are busy, your usage as rings 
 
 **Subagent sprouts.** Running subagents show up as tiny pixel sprouts next to the session's title, with a compact list underneath: what each one is doing right now, workflow phases, and how long it's been running.
 
-### Answer Claude from the notch
+## Approve Claude Code tool calls from the notch
 
-When Claude needs permission, the notch drops down with **Allow**, **Always allow** and **Deny** (⌘↩ / esc while you hover it). No window switching, and if you'd rather answer in the terminal, that still works. A drop-down ignores clicks and keys for its first 400 ms, so a click meant for something else can't approve it.
+Install the [Claude Code hook](#download-the-latest-release), then start a new Claude Code session. In a session that's already running, open `/hooks` or restart the session to pick up the change.
+
+When Claude asks for permission, review the tool and its arguments. Choose **Allow** for this request, **Always allow** for the rule shown, or **Deny**. Choose **Open session ↗** if you want to decide in the terminal. If Turnipot is closed or the request times out, Claude Code shows its usual prompt.
+
+While you're hovering over the prompt, **⌘↩** allows and **esc** denies. Turnipot ignores clicks and keys for the first 400 ms to avoid accidental approvals.
 
 <p align="center"><img src="docs/media/permission.gif" width="820" alt="A permission request drops down from the notch with Allow, Always allow, Deny and Open session buttons"></p>
 
@@ -64,20 +83,13 @@ It also handles **questions** (`AskUserQuestion`): pick options with a click or 
 <p align="center"><img src="docs/media/question.png" width="820" alt="A question from Claude with three options and an Other field"></p>
 <p align="center"><img src="docs/media/plan.png" width="820" alt="A plan rendered in the notch with Approve, Keep planning and Open session"></p>
 
-### Read the reply without leaving what you're doing
+## Read a reply from the notch
 
 Click ≡ on a session to open its latest reply, rendered from Markdown (headings, lists, code blocks, tables). Page through the last ten turns and send a quick reply from the footer. While Claude may be showing a prompt in that terminal (you sent a request back there, or it timed out), quick reply is paused for the session so your Enter can't pick an option.
 
 <p align="center"><img src="docs/media/reader.gif" width="820" alt="Clicking ≡ on a session row opens the reply reader, which then scrolls through Claude's reply"></p>
 
-### Know when it's done, even if you stepped away
-
-When a session finishes, the notch drops down with Claude's last sentence and a reply field, and the turnip springs out of its pot. Sessions that finish close together stack as cards instead of replacing each other, and nothing moves while your pointer is on them. **Read** (or scrolling down over it) opens the whole reply, **Mark all read** clears every done mark. If you were away (screen locked, asleep, or idle), a **While you were away** summary waits for you instead.
-
-<p align="center"><img src="docs/media/finished.gif" width="820" alt="A session finishes: the drop-down shows the last reply with a reply field and Read, Mark all read and Close, and the turnip springs out of its pot"></p>
-<p align="center"><img src="docs/media/away.png" width="820" alt="While you were away: one session asked something, two finished"></p>
-
-### Works with your terminal, editor and Claude Desktop
+## Works with your terminal, editor and Claude Desktop
 
 Every Claude Code session shows up in the notch wherever it runs. What a click and a quick reply can do depends on where that is:
 
@@ -127,7 +139,7 @@ A build from source is signed ad hoc, which is fine on the Mac that built it. `i
 ## Requirements
 
 - macOS 14 Sonoma or later
-- A MacBook with a notch. Macs without one get a small pill at the top centre of the screen.
+- A Mac with or without a notch. Turnipot uses a small pill at the top of the screen when there's no notch.
 - [Claude Code](https://code.claude.com) installed
 - To build from source: the Xcode Command Line Tools (`xcode-select --install`); Xcode itself isn't needed
 - Jump-to-terminal and quick replies work in Terminal and iTerm2 as they are, and in VSCodium, VS Code or Cursor with the bundled extension
