@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnipot · Claude Code in your MacBook’s notch</title>
+<meta name="description" content="Monitor Claude Code sessions, see usage limits and answer permission requests from your MacBook’s notch. Free and open source for macOS 14 and later.">
+<meta property="og:image" content="https://ylitalojuha.github.io/turnipot/expanded.png">
+<link rel="icon" href="app-icon-1024.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fff9ef;background:radial-gradient(ellipse at 50% 540px,#382645 0,transparent 58%),#121115;font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-underline-offset:4px}a:hover{color:#ffb48c}
+nav,footer{max-width:1120px;padding:24px;margin:auto;display:flex;align-items:center;gap:24px;font-size:15px}
+nav a{text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:23px;letter-spacing:-.8px;margin-right:auto}
+.brand img{border-radius:11px;width:42px}
+main{text-align:center;padding:0 20px}
+h1{font-size:clamp(39px,6.2vw,80px);letter-spacing:-.062em;line-height:1.04;margin:30px auto 20px;font-weight:760;text-wrap:balance}
+em{color:#ffac80;font-style:normal}
+p{margin:0 auto 24px;color:#d5cedc;text-wrap:pretty;max-width:615px}
+.intro{font-size:clamp(17px,2vw,21px)}
+.download{display:inline-flex;align-items:center;gap:12px;padding:14px 23px;background:#ffb189;color:#241618;font-weight:700;letter-spacing:-.02em;border-radius:13px;text-decoration:none}
+.download:hover{background:#ffccb0;color:#251615}
+small{display:block;color:#c5bbcb;font-size:14px;margin:12px auto 30px}
+.preview{margin:auto;max-width:862px;background:#121115;border-radius:21px;border:1px solid #ffffff35;box-shadow:0 30px 85px #05040a80;overflow:hidden}
+.preview img{display:block;width:100%;aspect-ratio:1640/744;object-fit:contain;object-position:center;background:#17151e}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:12px 6px}
+button{color:#ddd3e5;border:1px solid transparent;background:none;padding:8px 14px;border-radius:9px;font:inherit;font-size:14px;cursor:pointer}
+button:hover{background:#352f3f}button[aria-pressed=true]{color:#ffbc9b;background:#ffb1891a;border-color:#ffc19247}
+.grid{max-width:1020px;margin:70px auto 48px;text-align:left;display:grid;grid-template-columns:repeat(3,1fr);gap:38px}
+h2{font-size:22px;letter-spacing:-.04em;margin:0 0 10px}
+.grid h2:before{content:"";display:block;width:8px;height:8px;background:#79ea99;box-shadow:12px 0 #79ea9977,24px 0 #79ea9933;margin-bottom:16px}
+.grid p{font-size:16px;margin:0}
+footer{justify-content:center;color:#c5bbcb;flex-wrap:wrap;border-top:1px solid #ffffff1f;margin-top:55px;padding:28px 15px 48px}
+@media(max-width:670px){nav{padding:18px 16px;gap:14px;font-size:14px}.brand{font-size:20px;gap:7px}.brand img{width:34px}main{padding:0 14px}.grid{grid-template-columns:1fr;gap:25px;margin:40px 10px}.controls{gap:3px}button{padding:7px;font-size:13px}.preview{border-radius:12px}footer{gap:12px}h1{margin-top:24px}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><a class="brand" href="./"><img src="mark-512.png" alt="">Turnipot</a><a href="https://github.com/YlitaloJuha/turnipot#install">Setup</a><a href="https://github.com/YlitaloJuha/turnipot">GitHub ↗</a></nav>
+<main>
+<h1>Claude Code, right in<br><em>your MacBook’s notch.</em></h1>
+<p class="intro">See which session finished, how much context is left and when your usage resets. Answer Claude without leaving your work.</p>
+<a class="download" href="https://github.com/YlitaloJuha/turnipot/releases/download/v0.8.2/Turnipot-0.8.2.dmg">Download for Mac <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+<small>macOS 14+ · Free, MIT · <a href="https://github.com/YlitaloJuha/turnipot/releases/tag/v0.8.2">v0.8.2 release notes</a></small>
+<div class="preview">
+<img id="screen" src="expanded.png" alt="Four Claude Code sessions with context counts, recent activity and usage bars">
+<div class="controls" role="group" aria-label="Turnipot previews">
+<button aria-pressed="true" data-image="expanded.png" data-alt="Four sessions with context counts, recent activity and usage bars">Overview</button>
+<button aria-pressed="false" data-image="hero.gif" data-alt="The notch expands to show running sessions">Sessions</button>
+<button aria-pressed="false" data-image="finished.gif" data-alt="A finished turn appears with a quick reply field">Replies</button>
+<button aria-pressed="false" data-image="permission.gif" data-alt="A request to approve a command appears under the notch">Permissions</button>
+</div></div>
+<section class="grid" aria-label="Features">
+<div><h2>Follow every session</h2><p>Hover over the notch to see what’s running. On a Mac without a notch, look for a small pill at the top center of the screen.</p></div>
+<div><h2>Know when to jump in</h2><p>A little turnip pops up when a turn ends. Read Claude’s last message, send a quick reply or jump back to your terminal.</p></div>
+<div><h2>Review tool requests</h2><p>Install the optional Claude Code hook to review commands, answer questions and approve plans from the notch.</p></div>
+</section>
+<p>Open the DMG, drag Turnipot into Applications and launch it while Claude Code is running. <a href="https://github.com/YlitaloJuha/turnipot#install">Read the setup guide</a>.</p>
+</main>
+<footer><a href="https://github.com/YlitaloJuha/turnipot#privacy">Privacy</a><a href="https://github.com/YlitaloJuha/turnipot/releases">All downloads</a><a href="https://github.com/YlitaloJuha/turnipot/issues">Feedback</a><a href="https://github.com/YlitaloJuha">Juha Ylitalo</a></footer>
+<script>
+const preview=document.querySelector('#screen');
+const choices=document.querySelectorAll('.controls button');
+choices.forEach(button=>button.addEventListener('click',()=>{
+  preview.src=button.dataset.image;
+  preview.alt=button.dataset.alt;
+  choices.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+}));
+</script>
+</body></html>
