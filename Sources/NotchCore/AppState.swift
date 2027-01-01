@@ -95,6 +95,11 @@ public final class AppState: ObservableObject {
         return draft
     }
 
+    /// A closed session's receipt must not change a new session that reused its ID.
+    public func isCurrentDraft(_ draft: ReplyDraft, for sessionId: String) -> Bool {
+        drafts[sessionId] === draft
+    }
+
     public var terminal: TerminalControlling?
     private var permissionResponders: [UUID: (PermissionDecision) -> Void] = [:]
     private var permissionTimeouts: [UUID: Task<Void, Never>] = [:]
@@ -480,7 +485,7 @@ public final class AppState: ObservableObject {
             if sent && draft.text == text { draft.text = "" }
             draft.isSending = false
             // A later completion or a newly opened session must keep its own badge.
-            if sent, drafts[sessionId] === draft, lastFinishedAt[sessionId] == finishedAt {
+            if sent, isCurrentDraft(draft, for: sessionId), lastFinishedAt[sessionId] == finishedAt {
                 markSeen(sessionId: sessionId)
                 dismissFinished(sessionId: sessionId)
             }

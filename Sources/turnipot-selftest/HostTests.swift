@@ -113,6 +113,29 @@ func registerHostTests() {
         check("reply: late acknowledgement preserves newer draft and badge", result == true && draft.text == "two" && app.isUnseen("T"))
         app.terminal = nil
         check("reply: missing bridge keeps draft and badge", !app.sendReply(sessionId: "T", text: draft.text) && draft.text == "two" && app.isUnseen("T"))
+
+        // A resumed terminal can reuse an ID. Hold the clock constant to make sure
+        // a late delivery receipt is matched to the draft, even with identical times.
+        app.terminal = live
+        term.status = .busy
+        app.updateSessions([term], now: now)
+        term.status = .idle
+        app.updateSessions([term], now: now)
+        result = nil
+        check("reply: send before reopening", app.sendReply(sessionId: "T", text: draft.text) { result = $0 })
+        app.updateSessions([], now: now)
+        check("reply: closed session has no current draft", !app.isCurrentDraft(draft, for: "T"))
+        term.status = .busy
+        app.updateSessions([term], now: now)
+        term.status = .idle
+        app.updateSessions([term], now: now)
+        let reopened = app.replyDraft(for: "T")
+        reopened.text = "new message"
+        waitForResult()
+        check("reply: old receipt cannot close a reopened reply field",
+              result == true && !app.isCurrentDraft(draft, for: "T") && app.isCurrentDraft(reopened, for: "T"))
+        check("reply: reopened draft and badge survive the receipt",
+              reopened.text == "new message" && !reopened.isSending && app.isUnseen("T") && app.latestFinishedSessionId == "T")
     }
 
     // MARK: TerminalBridge never touches editor sockets for Claude Desktop sessions

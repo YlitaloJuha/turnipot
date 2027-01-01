@@ -234,6 +234,7 @@ struct ReplyField: View {
         guard disabledReason == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let submitted = text
         let accepted = appState.sendReply(sessionId: session.sessionId, text: submitted) { sent in
+            guard appState.isCurrentDraft(draft, for: session.sessionId) else { return }
             guard sent else {
                 ui.confirm("Couldn’t confirm delivery to \(session.name)",
                            detail: "Draft kept. Check the terminal before retrying.", tone: .bad, duration: 4)
