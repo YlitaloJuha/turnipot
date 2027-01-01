@@ -2,10 +2,10 @@
 
 Turnipot is a small Mac app that puts Claude Code in the MacBook's notch. It's built with Swift Package Manager and the Command Line Tools; Xcode isn't needed. Start with the [README](../README.md), then [DEVELOPMENT.md](DEVELOPMENT.md) (how it behaves, flags, renders) and [CONTRACTS.md](../CONTRACTS.md) (types, files and the exact hook and socket I/O).
 
-## Asking for features and reporting bugs
+## Reporting bugs during maintenance
 
 - **A bug:** open a [bug report](https://github.com/YlitaloJuha/turnipot/issues/new?template=bug_report.yml). Say what you did, what you expected and what happened, plus your macOS version, Mac model (notch or not), Turnipot version (⚙ menu) and Claude Code version. The output of `/Applications/Turnipot.app/Contents/MacOS/Turnipot --dump` helps a lot. Check it first: it lists your session titles and folders.
-- **A feature:** open a [feature request](https://github.com/YlitaloJuha/turnipot/issues/new?template=feature_request.yml) with the problem first, then your idea. One per issue.
+- **Feature requests are on hold.** Please prioritize broken workflows, compatibility and security. For a missed or repeated quick reply, include the terminal or editor, which view you used and whether the message arrived. Leave the actual message and transcripts out of the report.
 - **Asked already?** Add 👍 to the issue's first post instead of a new issue or a "+1" comment.
 - **A security problem:** never in an issue. See [SECURITY.md](SECURITY.md).
 
