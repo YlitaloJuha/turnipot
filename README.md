@@ -6,8 +6,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-early%20alpha-b45309" alt="Early alpha"><br>
-  Turnipot is in early alpha. Try the notification panel first. Enable the optional approval hook only when you’re comfortable with how it handles requests.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/early-alpha-dark.svg">
+    <img src="docs/brand/early-alpha-light.svg" alt="Early alpha">
+  </picture><br>
+  Turnipot is in early alpha. Try notifications first, then decide whether to enable the approval hook.
 </p>
 
 <p align="center">
