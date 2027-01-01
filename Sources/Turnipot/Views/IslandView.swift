@@ -293,7 +293,7 @@ struct IslandView: View {
         case .expanded:
             ExpandedView(appState: appState)
         case .nearLimit:
-            if let w = appState.usage.nearLimitWindow {
+            if let w = appState.dueWindow {
                 NearLimitView(appState: appState, window: w)
             }
         case .usageReset:
@@ -341,7 +341,7 @@ struct IslandMenuItems: View {
 
     var body: some View {
         if let r = updates.available {
-            Button("Update available: v\(r.version) — Download") { updates.openReleasePage() }
+            Button("Update available: v\(r.version.description) — Download") { updates.openReleasePage() }
             Divider()
         }
         Button(appState.isPinnedExpanded ? "Unpin panel" : "Keep panel open") { appState.toggleExpanded() }

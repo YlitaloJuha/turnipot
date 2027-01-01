@@ -357,11 +357,9 @@ struct ReaderView: View {
                 DesktopReplyButton { appState.focusSession(id: session.sessionId) }
                     .frame(height: ReaderMetrics.replyField)
             } else {
-                ReplyField(slot: ReaderMetrics.replySlot(session.sessionId), placeholder: "Reply to \(session.name)…",
-                           disabledReason: ReplyField.disabledReason(appState: appState, sessionId: session.sessionId)) { text in
-                    guard appState.sendReply(sessionId: session.sessionId, text: text) else { return }
-                    ui.readerTurnId = nil          // follow the new turn
-                    ui.confirm("✓ Sent to \(session.name)", detail: "“\(text)”", tone: .ok, duration: 1.6)
+                ReplyField(appState: appState, session: session, draft: appState.replyDraft(for: session.sessionId),
+                           slot: ReaderMetrics.replySlot(session.sessionId), placeholder: "Reply to \(session.name)…") {
+                    if appState.readerSessionId == session.sessionId { ui.readerTurnId = nil }
                 }
                 .frame(height: ReaderMetrics.replyField + ReaderMetrics.replyExtra(ui: ui, sessionId: session.sessionId))
             }

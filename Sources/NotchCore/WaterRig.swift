@@ -58,7 +58,7 @@ public enum UsageResetRule {
         for w in new.windows {
             guard let prev = old.windows.first(where: { $0.label == w.label }) else { continue }
             guard prev.percent >= minPreviousPercent, w.percent < prev.percent else { continue }
-            let movedOn = !prev.resetsText.isEmpty && w.resetsText != prev.resetsText
+            let movedOn = !prev.resetsText.isEmpty && !w.resetsText.isEmpty && w.resetsText != prev.resetsText
             let bigDrop = prev.percent - w.percent >= 40 && w.percent <= 10
             if movedOn || bigDrop { out.append(UsageReset(window: w, previousPercent: prev.percent, at: now)) }
         }

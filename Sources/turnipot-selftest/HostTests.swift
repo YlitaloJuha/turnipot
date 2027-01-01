@@ -3,12 +3,14 @@ import NotchCore
 
 /// Records calls instead of talking to editors / Claude Desktop.
 final class MockTerminal: TerminalControlling, @unchecked Sendable {
+    let sendResult: Bool
+    init(sendResult: Bool = true) { self.sendResult = sendResult }
     private let lock = NSLock()
     private var _calls: [String] = []
     var calls: [String] { lock.lock(); defer { lock.unlock() }; return _calls }
     private func record(_ s: String) { lock.lock(); _calls.append(s); lock.unlock() }
     func focus(session: ClaudeSession) async -> Bool { record("focus:\(session.sessionId)"); return true }
-    func send(session: ClaudeSession, text: String) async -> Bool { record("send:\(session.sessionId):\(text)"); return true }
+    func send(session: ClaudeSession, text: String) async -> Bool { record("send:\(session.sessionId):\(text)"); return sendResult }
     func activateClaudeDesktop(session: ClaudeSession) async -> Bool { record("desktop:\(session.sessionId)"); return true }
 }
 
@@ -63,6 +65,77 @@ func registerHostTests() {
         check("host: terminal focus uses the editor", calls.contains("focus:T") && !calls.contains("desktop:T"))
         check("host: no quick reply into Claude Desktop", !calls.contains { $0.hasPrefix("send:D") })
         check("host: terminal quick reply still sent", calls.contains("send:T:hi"))
+    }
+
+    MainActor.assumeIsolated {
+        let mock = MockTerminal(sendResult: false)
+        let app = AppState(terminal: mock)
+        let now = Date()
+        var term = ClaudeSession(pid: 500, shellPid: 499, sessionId: "T", cwd: "/x/notch",
+                                 name: "notch", status: .busy, startedAt: now, updatedAt: now)
+        app.updateSessions([term])
+        term.status = .idle
+        app.updateSessions([term])
+        let draft = app.replyDraft(for: "T")
+        draft.text = " go "
+        var result: Bool?
+        func waitForResult() {
+            let deadline = Date().addingTimeInterval(2)
+            while result == nil && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        }
+        check("reply: request started", app.sendReply(sessionId: "T", text: draft.text) { result = $0 })
+        check("reply: waiting for acknowledgement", result == nil && draft.isSending && !app.canQuickReply("T"))
+        check("reply: duplicate blocked while awaiting terminal", !app.sendReply(sessionId: "T", text: draft.text))
+        check("reply: pending card remains visible", app.latestFinishedSessionId == "T" && app.isUnseen("T"))
+        waitForResult()
+        expectEqual(mock.calls, ["send:T:go"], "reply: one attempt")
+        check("reply: failure leaves the card and badge", app.latestFinishedSessionId == "T" && app.isUnseen("T"))
+        check("reply: unconfirmed send keeps original draft, available across surfaces",
+              result == false && app.canQuickReply("T") && app.replyDraft(for: "T").text == " go ")
+        result = nil
+        let live = MockTerminal()
+        app.terminal = live
+        check("reply: explicit retry", app.sendReply(sessionId: "T", text: draft.text) { result = $0 })
+        waitForResult()
+        expectEqual(live.calls, ["send:T:go"], "reply: retry reaches terminal once")
+        check("reply: success clears draft and badge", result == true && draft.text.isEmpty && !app.isUnseen("T"))
+        check("reply: success dismisses the card", app.latestFinishedSessionId == nil)
+
+        result = nil
+        draft.text = "one"
+        app.sendReply(sessionId: "T", text: draft.text) { result = $0 }
+        draft.text = "two"
+        term.status = .busy
+        app.updateSessions([term])
+        term.status = .idle
+        app.updateSessions([term])
+        waitForResult()
+        check("reply: late acknowledgement preserves newer draft and badge", result == true && draft.text == "two" && app.isUnseen("T"))
+        app.terminal = nil
+        check("reply: missing bridge keeps draft and badge", !app.sendReply(sessionId: "T", text: draft.text) && draft.text == "two" && app.isUnseen("T"))
+
+        // A resumed terminal can reuse an ID. Hold the clock constant to make sure
+        // a late delivery receipt is matched to the draft, even with identical times.
+        app.terminal = live
+        term.status = .busy
+        app.updateSessions([term], now: now)
+        term.status = .idle
+        app.updateSessions([term], now: now)
+        result = nil
+        check("reply: send before reopening", app.sendReply(sessionId: "T", text: draft.text) { result = $0 })
+        app.updateSessions([], now: now)
+        check("reply: closed session has no current draft", !app.isCurrentDraft(draft, for: "T"))
+        term.status = .busy
+        app.updateSessions([term], now: now)
+        term.status = .idle
+        app.updateSessions([term], now: now)
+        let reopened = app.replyDraft(for: "T")
+        reopened.text = "new message"
+        waitForResult()
+        check("reply: old receipt cannot close a reopened reply field",
+              result == true && !app.isCurrentDraft(draft, for: "T") && app.isCurrentDraft(reopened, for: "T"))
+        check("reply: reopened draft and badge survive the receipt",
+              reopened.text == "new message" && !reopened.isSending && app.isUnseen("T") && app.latestFinishedSessionId == "T")
     }
 
     // MARK: TerminalBridge never touches editor sockets for Claude Desktop sessions

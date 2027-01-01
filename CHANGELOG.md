@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Quick replies wait for a terminal or editor acknowledgement before showing **Sent**. An unconfirmed reply keeps its draft across the finished card, session row and reader. Repeated sends are blocked while waiting.
+- A dismissed weekly usage warning no longer hides a new session warning. A missing reset time and a small percentage drop no longer trigger a reset alert.
+
 ## 0.8.2
 
 - Sessions that finish close together stack in the "finished" drop-down instead of the newer one replacing the older: up to 3 cards, oldest on top, each with its own **Read** and reply field ("✓ 2 done" in the notch). A new card is added at the bottom, so nothing moves under the pointer. While the pointer is on the drop-down nothing is added or times out; a session that finishes meanwhile shows as "+1 more" and gets its card when you move away. Buttons ignore clicks for 400 ms after a card is added or removed.

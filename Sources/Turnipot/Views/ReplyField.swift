@@ -56,35 +56,34 @@ enum ReplyFieldMetrics {
 
     /// Offscreen renders: put a draft into `slot` with the height it would have.
     @MainActor
-    static func setDraft(_ text: String, slot: String, fieldWidth: CGFloat, target: String? = nil, ui: NotchUIState) {
-        ui.replyDrafts[slot] = text
+    static func setDraft(_ text: String, draft: ReplyDraft, slot: String, fieldWidth: CGFloat, target: String? = nil, ui: NotchUIState) {
+        draft.text = text
         ui.replyFieldExtra[slot] = extra(contentHeight: contentHeight(text, width: textWidth(fieldWidth: fieldWidth, target: target)))
     }
 }
 
 /// Quick-reply row (mockup `.reply`): optional "→ target" label, a wrapping multi-line text area
 /// (1 to 5 lines, then it scrolls) and the orange "Send ↩" button beside it (never over the text).
-/// Return sends, ⇧↩ / ⌥↩ insert a new line. The draft and its height live in NotchUIState under
+/// Return sends, ⇧↩ / ⌥↩ insert a new line. The draft belongs to the session. Its height belongs to the field
 /// `slot` ("reader-<id>", "row-<id>", "finished-<id>"), so the containers can size themselves.
 ///
 /// The notch panel is non-activating and normally refuses key status so it never steals typing
 /// from the frontmost app. Clicking the text view (NotchPanel.sendEvent detects NSText views) or
 /// this view's tap gesture asks the controller to make the panel key; focus then moves into it.
 struct ReplyField: View {
+    @ObservedObject var appState: AppState
+    let session: ClaudeSession
+    @ObservedObject var draft: ReplyDraft
     let slot: String
     var placeholder: String = "Reply…"
     var target: String? = nil
     var autoFocus: Bool = false
-    /// Non-nil: the field is disabled (text area, Send) and shows this as placeholder and tooltip.
-    var disabledReason: String? = nil
-    let onSend: (String) -> Void
+    let onSent: () -> Void
 
     @EnvironmentObject private var ui: NotchUIState
     @StateObject private var focused = LocalState(false)
     /// Bumped to move keyboard focus into the text view.
     @StateObject private var focusToken = LocalState(0)
-    /// The text as typed (re-renders only this field; mirrored into ui.replyDrafts).
-    @StateObject private var draft = LocalState<String?>(nil)
     @Environment(\.notchStaticRender) private var staticRender
 
     static let help = "Return sends · ⇧Return or ⌥Return adds a line (lines are sent joined by spaces)"
@@ -93,13 +92,12 @@ struct ReplyField: View {
     /// The same, short enough for the field (the full text is its tooltip).
     static let terminalDialogShort = "Prompt open in the terminal — answer it there"
 
-    /// `disabledReason` for a session (nil = quick reply available).
-    @MainActor
-    static func disabledReason(appState: AppState, sessionId: String) -> String? {
-        appState.terminalDialogMayBeOpen(sessionId) ? terminalDialogHelp : nil
+    private var disabledReason: String? {
+        if draft.isSending { return "Sending…" }
+        return appState.terminalDialogMayBeOpen(session.sessionId) ? Self.terminalDialogHelp : nil
     }
 
-    private var text: String { draft.value ?? ui.replyDrafts[slot] ?? "" }
+    private var text: String { draft.text }
 
     var body: some View {
         if let disabledReason {
@@ -218,8 +216,8 @@ struct ReplyField: View {
     }
 
     private func setText(_ t: String, contentHeight: CGFloat) {
-        if draft.value != t { draft.value = t }
-        ui.replyDrafts[slot] = t
+        guard !draft.isSending else { return }
+        if draft.text != t { draft.text = t }
         let extra = ReplyFieldMetrics.extra(contentHeight: contentHeight)
         if (ui.replyFieldExtra[slot] ?? 0) != extra {
             // The field and the island around it grow on the island's spring.
@@ -233,15 +231,31 @@ struct ReplyField: View {
     }
 
     private func submit() {
-        guard disabledReason == nil else { return }
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
-        draft.value = ""
-        ui.replyDrafts[slot] = nil
-        // Like the old single-line field: sending ends editing (←/→ page the reader again).
-        if let w = NSApp.keyWindow, w.firstResponder is ReplyNSTextView { w.makeFirstResponder(nil) }
-        withAnimation(.spring(IslandMotion.shrinkSpring)) { ui.replyFieldExtra[slot] = nil }
-        onSend(t)
+        guard disabledReason == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let submitted = text
+        let accepted = appState.sendReply(sessionId: session.sessionId, text: submitted) { sent in
+            guard appState.isCurrentDraft(draft, for: session.sessionId) else { return }
+            guard sent else {
+                ui.confirm("Couldn’t confirm delivery to \(session.name)",
+                           detail: "Draft kept. Check the terminal before retrying.", tone: .bad, duration: 4)
+                return
+            }
+            if draft.text.isEmpty {
+                withAnimation(.spring(IslandMotion.shrinkSpring)) { ui.replyFieldExtra[slot] = nil }
+                onSent()
+            }
+            ui.confirm("✓ Sent to \(session.name)", detail: "“\(submitted)”", tone: .ok, duration: 1.6)
+        }
+        guard accepted else {
+            ui.confirm("Couldn’t send to \(session.name)", detail: "Check the session and try again.", tone: .bad, duration: 4)
+            return
+        }
+        // Release only this field's focus. The user may be typing elsewhere by the time the reply lands.
+        if appState.readerSessionId == session.sessionId {
+            if let w = NSApp.keyWindow, w.firstResponder is ReplyNSTextView { w.makeFirstResponder(nil) }
+        } else {
+            ui.releaseKey()
+        }
     }
 }
 

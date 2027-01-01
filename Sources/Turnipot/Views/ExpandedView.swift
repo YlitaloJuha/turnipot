@@ -101,12 +101,9 @@ struct ExpandedView: View {
                                 .frame(height: ExpandedMetrics.replyHeight - 6)
                                 .padding(.bottom, 6)
                         } else if ui.replyTargetId == s.sessionId {
-                            ReplyField(slot: ExpandedMetrics.replySlot(s.sessionId), placeholder: "Reply to \(s.name)…", autoFocus: true,
-                                       disabledReason: ReplyField.disabledReason(appState: appState, sessionId: s.sessionId)) { text in
-                                guard appState.sendReply(sessionId: s.sessionId, text: text) else { return }
-                                ui.replyTargetId = nil
-                                ui.releaseKey()
-                                ui.confirm("✓ Sent to \(s.name)", detail: "“\(text)”", tone: .ok, duration: 1.3)
+                            ReplyField(appState: appState, session: s, draft: appState.replyDraft(for: s.sessionId),
+                                       slot: ExpandedMetrics.replySlot(s.sessionId), placeholder: "Reply to \(s.name)…", autoFocus: true) {
+                                if ui.replyTargetId == s.sessionId { ui.replyTargetId = nil }
                             }
                             .frame(height: ExpandedMetrics.replyHeight - 6 + ExpandedMetrics.replyExtra(s, ui: ui))
                             .padding(.bottom, 6)

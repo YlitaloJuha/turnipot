@@ -199,12 +199,9 @@ struct FinishedView: View {
                 }
                 .padding(.top, 4)
             } else {
-                ReplyField(slot: Self.replySlot(session.sessionId), placeholder: "Reply…", target: session.name,
-                           disabledReason: ReplyField.disabledReason(appState: appState, sessionId: session.sessionId)) { text in
-                    guard appState.sendReply(sessionId: session.sessionId, text: text) else { return }
+                ReplyField(appState: appState, session: session, draft: appState.replyDraft(for: session.sessionId),
+                           slot: Self.replySlot(session.sessionId), placeholder: "Reply…", target: session.name) {
                     ui.unstickFinished(session.sessionId)
-                    ui.releaseKey()
-                    ui.confirm("✓ Sent to \(session.name)", detail: "“\(text)”", tone: .ok, duration: 1.3)
                 }
                 .padding(.top, 4)
             }
