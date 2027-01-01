@@ -186,6 +186,8 @@ The editor extension is listed as "Turnipot Bridge" in each editor's Extensions 
 
 ## Contributing
 
+**Maintenance mode.** New features are on hold. Updates focus on security, compatibility and bugs that affect existing workflows.
+
 Bug reports and ideas are welcome as [issues](https://github.com/YlitaloJuha/turnipot/issues). How to build, test and send a change: [CONTRIBUTING.md](docs/CONTRIBUTING.md). Found a security problem? Please report it privately, as [SECURITY.md](docs/SECURITY.md) says.
 
 ## No warranty
