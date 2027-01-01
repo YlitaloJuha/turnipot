@@ -43,9 +43,6 @@ final class NotchUIState: ObservableObject {
     @Published var isEditing = false
     /// Bumped whenever a ReplyField should grab focus (after the panel became key).
     @Published var focusRequest = 0
-    /// Quick-reply drafts by field slot ("reader-<id>", "row-<id>", "finished-<id>"); not
-    /// published (the field re-renders itself while typing), kept so a reopened field shows it.
-    var replyDrafts: [String: String] = [:]
     /// Height each reply field adds over one line (it wraps up to 5 lines); the containers
     /// (ReaderMetrics, ExpandedMetrics, finished size) add it so the island grows with the field.
     @Published var replyFieldExtra: [String: CGFloat] = [:]
@@ -353,7 +350,7 @@ enum Presentation: Equatable {
             return .finished(sessionIds: finishedStack(appState))
         case .expanded:
             return .expanded
-        case .nearLimit where appState.usage.nearLimitWindow != nil:
+        case .nearLimit where appState.nearLimitDue:
             return .nearLimit
         case .usageReset where appState.usageReset != nil:
             return .usageReset

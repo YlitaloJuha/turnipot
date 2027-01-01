@@ -1,6 +1,13 @@
 import Foundation
 import Combine
 
+/// Shared by the three reply surfaces. A terminal acknowledgement clears only the submitted draft.
+@MainActor
+public final class ReplyDraft: ObservableObject {
+    @Published public var text = ""
+    @Published public fileprivate(set) var isSending = false
+}
+
 /// Single source of truth for the UI. All mutation happens on the main actor.
 /// Monitors/bridges call the "Inputs" methods; views read the @Published properties
 /// and call the "UI actions" methods.
@@ -34,11 +41,11 @@ public final class AppState: ObservableObject {
     }
     public var onNearLimitAckedChange: (([String: Int]) -> Void)?
     private var nearLimitExpiry: Task<Void, Never>?
-    /// The banner is due: the highest near-limit window reached a level not acknowledged yet.
-    public var nearLimitDue: Bool {
-        guard let w = usage.nearLimitWindow else { return false }
-        return NearLimitRule.due(w, acked: nearLimitAcked)
+    /// The rings reflect all windows. The banner only competes among unacknowledged levels.
+    public var dueWindow: UsageWindow? {
+        usage.windows.filter { NearLimitRule.due($0, acked: nearLimitAcked) }.max { $0.percent < $1.percent }
     }
+    public var nearLimitDue: Bool { dueWindow != nil }
     /// Latest usage window reset to announce (cleared after UsageResetRule.lifetime / dismiss).
     @Published public private(set) var usageReset: UsageReset?
     private var usageResetExpiry: Task<Void, Never>?
@@ -80,6 +87,14 @@ public final class AppState: ObservableObject {
 
     // MARK: Dependencies
 
+    private var drafts: [String: ReplyDraft] = [:]
+    public func replyDraft(for sessionId: String) -> ReplyDraft {
+        if let draft = drafts[sessionId] { return draft }
+        let draft = ReplyDraft()
+        drafts[sessionId] = draft
+        return draft
+    }
+
     public var terminal: TerminalControlling?
     private var permissionResponders: [UUID: (PermissionDecision) -> Void] = [:]
     private var permissionTimeouts: [UUID: Task<Void, Never>] = [:]
@@ -115,7 +130,7 @@ public final class AppState: ObservableObject {
     /// Whether a quick reply can be typed into the session right now (terminal host, no dialog).
     public func canQuickReply(_ sessionId: String) -> Bool {
         guard let s = session(id: sessionId), s.host == .terminal else { return false }
-        return !terminalDialogs.isOpen(sessionId)
+        return !terminalDialogs.isOpen(sessionId) && drafts[sessionId]?.isSending != true
     }
     public func permission(id: UUID) -> PermissionRequest? { pendingPermissions.first { $0.id == id } }
 
@@ -249,6 +264,7 @@ public final class AppState: ObservableObject {
             unseenFinishedAt[gone] = nil
             lastFinishedAt[gone] = nil
             lastAskedAt[gone] = nil
+            drafts[gone] = nil
             panelHighlight?.remove(gone)
             if readerSessionId == gone { readerSessionId = nil }
             if let a = awaySummary, a.items.contains(where: { $0.sessionId == gone }) { awaySummary = a.removing(sessionId: gone) }
@@ -318,7 +334,7 @@ public final class AppState: ObservableObject {
     // MARK: Inputs — UsageMonitor
 
     public func updateUsage(_ snapshot: UsageSnapshot, now: Date = Date()) {
-        let wasNear = usage.nearLimitWindow
+        let wasNear = dueWindow
         let previous = usage.stale ? nil : usage
         usage = snapshot
         let resets = UsageResetRule.resets(old: previous, new: snapshot, now: now)
@@ -333,8 +349,10 @@ public final class AppState: ObservableObject {
             let pruned = NearLimitRule.pruned(nearLimitAcked, windows: snapshot.windows)
             if pruned != nearLimitAcked { nearLimitAcked = pruned }
         }
-        if let w = snapshot.nearLimitWindow, NearLimitRule.due(w, acked: nearLimitAcked),
+        if let w = dueWindow,
            wasNear.map({ NearLimitRule.level($0.percent) != NearLimitRule.level(w.percent) || $0.label != w.label }) ?? true {
+            nearLimitExpiry?.cancel()
+            nearLimitExpiry = nil
             addEvent(.usageNearLimit(label: w.label, percent: w.percent), lifetime: 8)
         }
         recomputeMode()
@@ -449,20 +467,25 @@ public final class AppState: ObservableObject {
         Task { _ = await terminal.show(session: s) }
     }
 
-    /// Quick reply: sends `text` + newline into the session's terminal. Not available for Claude
-    /// Desktop sessions (nothing can type into it): the UI shows "Reply in Claude ↗" instead,
-    /// which calls focusSession.
-    /// Refused (returns false) while Claude may be showing a dialog in that terminal
-    /// (`terminalDialogMayBeOpen`): the reply's Enter would pick the dialog's highlighted option.
+    /// Returns true if the attempt started. Only the terminal can confirm delivery.
     @discardableResult
-    public func sendReply(sessionId: String, text: String) -> Bool {
+    public func sendReply(sessionId: String, text: String, completion: @escaping (Bool) -> Void = { _ in }) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let s = session(id: sessionId), s.host == .terminal,
-              !terminalDialogs.isOpen(sessionId) else { return false }
-        markSeen(sessionId: sessionId)
-        guard let terminal else { return false }
-        Task { _ = await terminal.send(session: s, text: trimmed) }
-        dismissFinished(sessionId: sessionId)
+        guard !trimmed.isEmpty, canQuickReply(sessionId), let s = session(id: sessionId), let terminal else { return false }
+        let draft = replyDraft(for: sessionId)
+        let finishedAt = lastFinishedAt[sessionId]
+        draft.isSending = true
+        Task {
+            let sent = await terminal.send(session: s, text: trimmed)
+            if sent && draft.text == text { draft.text = "" }
+            draft.isSending = false
+            // A later completion or a newly opened session must keep its own badge.
+            if sent, drafts[sessionId] === draft, lastFinishedAt[sessionId] == finishedAt {
+                markSeen(sessionId: sessionId)
+                dismissFinished(sessionId: sessionId)
+            }
+            completion(sent)
+        }
         return true
     }
 
@@ -583,7 +606,7 @@ public final class AppState: ObservableObject {
     public func dismissNearLimit() {
         nearLimitExpiry?.cancel()
         nearLimitExpiry = nil
-        if let w = usage.nearLimitWindow, let l = NearLimitRule.level(w.percent) {
+        if let w = dueWindow, let l = NearLimitRule.level(w.percent) {
             nearLimitAcked[w.label] = max(nearLimitAcked[w.label] ?? -1, l)
         }
         recomputeMode()
@@ -670,7 +693,7 @@ public final class AppState: ObservableObject {
         // The usage-reset drop-down's lifetime runs only while it is on screen (it may wait
         // behind a finished / permission drop-down).
         // Same for the near-limit banner.
-        if newMode == .nearLimit && mode != .nearLimit {
+        if newMode == .nearLimit && nearLimitExpiry == nil {
             if !isHovering { startNearLimitExpiry(after: NearLimitRule.lifetime) }
         } else if newMode != .nearLimit && mode == .nearLimit {
             nearLimitExpiry?.cancel()

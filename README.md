@@ -64,9 +64,9 @@ After you unlock your Mac, wake it or return from a break, **While you were away
 
 ## Track Claude Code usage limits
 
-The outer ring shows how much of your five-hour allowance you've used. The inner rings show weekly usage. Hover for the numbers. Turnipot checks `/usage` every two minutes and can warn you at 85%, 95% and 100%.
+The outer ring shows how much of your five-hour allowance you've used. The inner rings show weekly usage. Hover for the numbers. Turnipot checks `/usage` every two minutes and can warn you at 85%, 95% and 100%. Each allowance gets its own warning, even if you dismissed a higher one for another allowance.
 
-**When does Turnipot send a reset alert?** When it detects a reset after you've used at least half of that allowance. For example, a drop from 86% to 1% with a new reset time triggers the watering animation. A reset after 24% stays quiet. If you're away, the alert appears in your summary.
+**When does Turnipot send a reset alert?** When it detects a reset after you've used at least half of that allowance. For example, a drop from 86% to 1% with a new reset time triggers the watering animation. A small drop with a missing reset time stays quiet, as does a reset after 24%. If you're away, the alert appears in your summary.
 
 **How much context is each session using?** In the panel below, **80k** next to **Hero section copy** is that conversation's context size in tokens. It drops after `/compact`. **Session (5h)** at 2% and **Week · all** at 42% show usage across your account.
 
@@ -92,6 +92,8 @@ It also handles **questions** (`AskUserQuestion`): pick options with a click or 
 <p align="center"><img src="docs/media/plan.png" width="820" alt="A plan rendered in the notch with Approve, Keep planning and Open session"></p>
 
 ## Read a reply from the notch
+
+Quick replies show **Sending…** until the terminal or editor acknowledges the send. If delivery is uncertain, Turnipot keeps your draft in memory while the session is open. Check the terminal before trying again. You can reopen the draft from the session row, the finished card or the reader.
 
 Click ≡ on a session to open its latest reply, rendered from Markdown (headings, lists, code blocks, tables). Page through the last ten turns and send a quick reply from the footer. While Claude may be showing a prompt in that terminal (you sent a request back there, or it timed out), quick reply is paused for the session so your Enter can't pick an option.
 

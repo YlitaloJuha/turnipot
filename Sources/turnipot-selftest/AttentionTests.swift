@@ -133,8 +133,11 @@ func registerAttentionTests() {
         expectEqual(app.mascotMood, .hop, "mood: happy while unseen and nothing busy")
         app.focusSession(id: "A")
         check("lifecycle: focus marks seen", !app.isUnseen("A") && app.isUnseen("B"))
+        app.terminal = MockTerminal()
         app.sendReply(sessionId: "B", text: "thanks")
-        check("lifecycle: reply marks seen", !app.isUnseen("B"))
+        let deadline = Date().addingTimeInterval(2)
+        while app.isUnseen("B") && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        check("lifecycle: acknowledged reply marks seen", !app.isUnseen("B"))
         expectEqual(app.mascotMood, .sleeping, "mood: back to sleeping once seen")
 
         // busy again / ended / mark all seen

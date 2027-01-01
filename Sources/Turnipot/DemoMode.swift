@@ -390,15 +390,15 @@ extension DemoMode {
     static func applyRenderVariant(_ state: String, app: AppState, ui: NotchUIState) {
         switch state {
         case "reader-reply":
-            ReplyFieldMetrics.setDraft(longReply, slot: ReaderMetrics.replySlot("demo-api-refactor"),
+            ReplyFieldMetrics.setDraft(longReply, draft: app.replyDraft(for: "demo-api-refactor"), slot: ReaderMetrics.replySlot("demo-api-refactor"),
                                        fieldWidth: ReaderMetrics.replyFieldWidth, ui: ui)
         case "expanded-reply":
             ui.replyTargetId = "demo-api-refactor"
-            ReplyFieldMetrics.setDraft(longReply, slot: ExpandedMetrics.replySlot("demo-api-refactor"),
+            ReplyFieldMetrics.setDraft(longReply, draft: app.replyDraft(for: "demo-api-refactor"), slot: ExpandedMetrics.replySlot("demo-api-refactor"),
                                        fieldWidth: ExpandedMetrics.replyFieldWidth, ui: ui)
         case "finished-reply":
             ReplyFieldMetrics.setDraft("Great, thanks!\nNow update the API docs too, and add a changelog entry for the payment refactor.",
-                                       slot: FinishedView.replySlot("demo-api-refactor"),
+                                       draft: app.replyDraft(for: "demo-api-refactor"), slot: FinishedView.replySlot("demo-api-refactor"),
                                        fieldWidth: FinishedView.replyFieldWidth,
                                        target: "api-refactor", ui: ui)
         case "expanded-reveal":

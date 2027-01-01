@@ -85,6 +85,26 @@ func registerAppStateTests() {
         expectEqual(restarted.mode, .collapsed, "near limit: acknowledged before a restart stays quiet")
     }
 
+    // A dismissed weekly banner must not mask session warnings.
+    MainActor.assumeIsolated {
+        func windows(_ session: Int) -> UsageSnapshot {
+            UsageSnapshot(windows: [UsageWindow(label: "week", percent: 99, resetsText: "Monday"),
+                                    UsageWindow(label: "session", percent: session, resetsText: "6pm")], fetchedAt: Date())
+        }
+        let app = AppState()
+        app.updateUsage(windows(85))
+        app.dismissNearLimit()
+        expectEqual(app.nearLimitAcked, ["week": 1], "near limit: highest due window is acknowledged first")
+        expectEqual(app.mode, .nearLimit, "near limit: session remains due after weekly dismissal")
+        app.dismissNearLimit()
+        expectEqual(app.nearLimitAcked["session"], 0, "near limit: session 85 acknowledged")
+        expectEqual(app.mode, .collapsed, "near limit: both acknowledged")
+        app.updateUsage(windows(95))
+        expectEqual(app.mode, .nearLimit, "near limit: 95 session warning despite acknowledged 99 week")
+        app.dismissNearLimit()
+        expectEqual(app.nearLimitAcked["session"], 1, "near limit: session 95 acknowledged")
+    }
+
     // Answered outside the notch (terminal / Claude Desktop): the drop-down closes itself.
     do {
         let iso = ISO8601DateFormatter()

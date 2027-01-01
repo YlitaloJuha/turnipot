@@ -22,6 +22,8 @@ func registerUsageResetTests() {
     check("reset: same reset time, small drop -> none", R.resets(old: snap(90, "3pm"), new: snap(80, "3pm")).isEmpty)
     check("reset: rising percent -> none", R.resets(old: snap(60, "3pm"), new: snap(70, "8pm")).isEmpty)
     expectEqual(R.resets(old: snap(90, "3pm"), new: snap(2, "3pm")).count, 1, "reset: big drop without new reset time")
+    check("reset: missing new time and small drop -> none", R.resets(old: snap(86, "3pm"), new: snap(85, "")).isEmpty)
+    expectEqual(R.resets(old: snap(86, "3pm"), new: snap(1, "")).count, 1, "reset: big drop still works when time disappears")
     let both = R.resets(old: snap(70, "3pm", week: 95, "Nov 21"), new: snap(1, "8pm", week: 0, "Nov 28"))
     expectEqual(both.map(\.window.label), ["week (all models)", "session"], "reset: highest previous first")
 
