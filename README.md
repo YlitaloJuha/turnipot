@@ -6,6 +6,11 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/status-early%20alpha-b45309" alt="Early alpha"><br>
+  Turnipot is in early alpha. Try the notification panel first. Enable the optional approval hook only when you’re comfortable with how it handles requests.
+</p>
+
+<p align="center">
   <b>Claude Code, right in your MacBook's notch.</b><br>
   Turnipot is a free, open-source Claude Code usage monitor for Mac. Track multiple sessions, get notified when a turn finishes and check your five-hour and weekly limits. Add the optional hook to approve tool calls from the notch.
 </p>
